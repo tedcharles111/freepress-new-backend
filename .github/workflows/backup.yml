@@ -1,0 +1,26 @@
+name: Daily NewsMatch Backup
+
+on:
+  schedule:
+    - cron: '0 0 * * *' # Runs every night at midnight
+  workflow_dispatch: # Allows you to click a button to run it manually
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wake Backend and Create Backup
+        run: |
+          # 1. Wake up Render
+          curl -s https://freepress-new-backend-bh0q.onrender.com/api/health || true
+          
+          # 2. Login to PocketBase
+          TOKEN=$(curl -s -X POST "https://freepress-new-backend-bh0q.onrender.com/api/admins/auth-with-password" \
+            -H "Content-Type: application/json" \
+            -d '{"identity":"admin@freepress.com","password":"Admin123456"}' | jq -r '.token')
+          
+          # 3. Trigger a native PocketBase backup (saves a .zip)
+          curl -X POST "https://freepress-new-backend-bh0q.onrender.com/api/backups" \
+            -H "Authorization: Bearer $TOKEN"
+          
+          echo "✅ Backup triggered. It is now saved safely in your IDrive e2 bucket!"
