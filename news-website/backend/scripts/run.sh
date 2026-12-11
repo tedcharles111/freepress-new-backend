@@ -15,10 +15,19 @@ if [ ! -f /app/pb_data/data.db ]; then
     if /app/litestream restore -config /app/litestream.yml /app/pb_data/data.db; then
         echo "Restore successful!"
     else
-        echo "Restore failed. Starting fresh."
+        echo "❌ CRITICAL ERROR: Database restore failed!"
+        echo "❌ REFUSING TO START TO PREVENT OVERWRITING IDRIVE E2."
+        sleep infinity
     fi
 else
     echo "Local DB exists, skipping restore."
+fi
+
+# DOUBLE CHECK: If the file is missing or 0 bytes, ABORT.
+if [ ! -f /app/pb_data/data.db ] || [ ! -s /app/pb_data/data.db ]; then
+    echo "❌ CRITICAL ERROR: Database file is missing or empty!"
+    echo "❌ REFUSING TO START TO PREVENT OVERWRITING IDRIVE E2."
+    sleep infinity
 fi
 
 # Start PocketBase first
